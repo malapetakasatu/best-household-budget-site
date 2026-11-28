@@ -1,11 +1,11 @@
 // Pure Mathematical SVG Generator Functions for FinTrack Sovereign
+// Zero dependencies, ultra crisp high-DPI rendering
 
 /**
  * Calculates SVG arc path for a Donut chart wedge
  */
 function createDonutArc(cx, cy, radius, innerRadius, startAngle, endAngle) {
   const rad = Math.PI / 180;
-  // Prevent full circle 360 degeneracy
   const angleDiff = endAngle - startAngle;
   const clampedAngle = angleDiff >= 360 ? 359.99 : endAngle;
 
@@ -33,11 +33,11 @@ function createDonutArc(cx, cy, radius, innerRadius, startAngle, endAngle) {
 /**
  * Renders 50/30/20 Donut Chart with center label & legend
  */
-export function renderDonutChart(allocation, total, width = 340, height = 260) {
-  const cx = 130;
-  const cy = 130;
-  const radius = 95;
-  const innerRadius = 65;
+export function renderDonutChart(allocation, total, width = 460, height = 240, currencySymbol = '$') {
+  const cx = 115;
+  const cy = 120;
+  const radius = 88;
+  const innerRadius = 62;
 
   const items = [
     { label: 'Needs (50%)', amount: allocation.needs, color: '#6366F1', targetPct: 50 },
@@ -47,55 +47,56 @@ export function renderDonutChart(allocation, total, width = 340, height = 260) {
 
   let currentAngle = 0;
   const wedges = items.map((item) => {
-    const fraction = item.amount / total;
+    const fraction = total > 0 ? (item.amount / total) : 0;
     const sweepAngle = fraction * 360;
     const startAngle = currentAngle;
     const endAngle = currentAngle + sweepAngle;
     currentAngle += sweepAngle;
     const path = createDonutArc(cx, cy, radius, innerRadius, startAngle, endAngle);
-    const pct = ((item.amount / total) * 100).toFixed(1);
+    const pct = ((fraction) * 100).toFixed(1);
     return { ...item, path, pct, startAngle, endAngle };
   });
 
-  const legendYStart = 45;
+  const legendYStart = 38;
   const legendItemsSvg = items.map((item, idx) => {
     const y = legendYStart + idx * 48;
-    const pct = ((item.amount / total) * 100).toFixed(1);
+    const pct = total > 0 ? ((item.amount / total) * 100).toFixed(1) : '0.0';
     return `
-      <g transform="translate(235, ${y})">
+      <g transform="translate(225, ${y})">
         <rect width="12" height="12" rx="3" fill="${item.color}" />
-        <text x="20" y="10" fill="#F9FAFB" font-size="12" font-weight="600">${item.label}</text>
-        <text x="20" y="25" fill="#9CA3AF" font-size="11" font-family="ui-monospace, monospace">$${item.amount.toLocaleString()} (${pct}%)</text>
+        <text x="20" y="10" fill="#F8FAFC" font-size="12" font-weight="600">${item.label}</text>
+        <text x="20" y="26" fill="#94A3B8" font-size="11" font-family="ui-monospace, monospace">${currencySymbol}${item.amount.toLocaleString()} (${pct}%)</text>
       </g>
     `;
   }).join('');
 
   return `
-    <svg class="chart-svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}" xmlns="http://www.w3.org/2000/svg">
+    <svg class="chart-svg" width="100%" height="${height}" viewBox="0 0 ${width} ${height}" xmlns="http://www.w3.org/2000/svg">
       <defs>
-        <filter id="donut-shadow" x="-10%" y="-10%" width="120%" height="120%">
-          <feDropShadow dx="0" dy="4" stdDeviation="4" flood-color="#000000" flood-opacity="0.3"/>
+        <filter id="donut-glow" x="-10%" y="-10%" width="120%" height="120%">
+          <feDropShadow dx="0" dy="3" stdDeviation="4" flood-color="#000000" flood-opacity="0.5"/>
         </filter>
       </defs>
-      <!-- Background subtle ring -->
-      <circle cx="${cx}" cy="${cy}" r="${radius}" fill="none" stroke="#1F2937" stroke-width="${radius - innerRadius}" />
+      
+      <!-- Background subtle guide ring -->
+      <circle cx="${cx}" cy="${cy}" r="${radius}" fill="none" stroke="#1E293B" stroke-width="${radius - innerRadius}" />
       
       <!-- Wedges -->
-      <g filter="url(#donut-shadow)">
+      <g filter="url(#donut-glow)">
         ${wedges.map(w => `
-          <path d="${w.path}" fill="${w.color}" opacity="0.95">
-            <title>${w.label}: $${w.amount.toLocaleString()} (${w.pct}%)</title>
+          <path d="${w.path}" fill="${w.color}">
+            <title>${w.label}: ${currencySymbol}${w.amount.toLocaleString()} (${w.pct}%)</title>
           </path>
         `).join('')}
       </g>
       
       <!-- Center Circle Cutout Overlay -->
-      <circle cx="${cx}" cy="${cy}" r="${innerRadius - 1}" fill="#111827" />
+      <circle cx="${cx}" cy="${cy}" r="${innerRadius - 1}" fill="#0F172A" />
       
       <!-- Center Text -->
-      <text x="${cx}" y="${cy - 8}" text-anchor="middle" fill="#9CA3AF" font-size="10" font-weight="600" text-transform="uppercase" letter-spacing="1">TOTAL ALLOCATED</text>
-      <text x="${cx}" y="${cy + 15}" text-anchor="middle" fill="#FFFFFF" font-size="17" font-weight="700" font-family="ui-monospace, monospace">$${total.toLocaleString()}</text>
-      <text x="${cx}" y="${cy + 30}" text-anchor="middle" fill="#10B981" font-size="10" font-weight="600">100% ZERO-BASED</text>
+      <text x="${cx}" y="${cy - 10}" text-anchor="middle" fill="#94A3B8" font-size="9" font-weight="700" text-transform="uppercase" letter-spacing="1">ALLOCATED</text>
+      <text x="${cx}" y="${cy + 12}" text-anchor="middle" fill="#FFFFFF" font-size="16" font-weight="800" font-family="ui-monospace, monospace">${currencySymbol}${total.toLocaleString()}</text>
+      <text x="${cx}" y="${cy + 26}" text-anchor="middle" fill="#10B981" font-size="9" font-weight="700">100% BALANCED</text>
       
       <!-- Legend -->
       ${legendItemsSvg}
@@ -104,9 +105,9 @@ export function renderDonutChart(allocation, total, width = 340, height = 260) {
 }
 
 /**
- * Dual SVG bar chart for 6 months cashflow comparison
+ * 6-Month Cashflow Trajectory Chart
  */
-export function renderCashflowChart(history, width = 560, height = 230) {
+export function renderCashflowChart(history, width = 520, height = 240, currencySymbol = '$') {
   const padding = { top: 25, right: 20, bottom: 35, left: 55 };
   const chartW = width - padding.left - padding.right;
   const chartH = height - padding.top - padding.bottom;
@@ -115,15 +116,15 @@ export function renderCashflowChart(history, width = 560, height = 230) {
   const months = history.map(h => h.month);
   const n = months.length;
   const groupW = chartW / n;
-  const barW = Math.max(12, Math.floor(groupW * 0.22));
+  const barW = Math.max(10, Math.floor(groupW * 0.22));
 
   // Y-axis gridlines
   const yTicks = [0, 2500, 5000, 7500];
   const gridLines = yTicks.map(val => {
     const y = padding.top + chartH - (val / maxVal) * chartH;
     return `
-      <line x1="${padding.left}" y1="${y}" x2="${width - padding.right}" y2="${y}" stroke="#374151" stroke-dasharray="3 3" opacity="0.6" />
-      <text x="${padding.left - 8}" y="${y + 4}" fill="#9CA3AF" font-size="10" text-anchor="end" font-family="ui-monospace, monospace">$${val}</text>
+      <line x1="${padding.left}" y1="${y}" x2="${width - padding.right}" y2="${y}" stroke="#334155" stroke-dasharray="3 3" opacity="0.6" />
+      <text x="${padding.left - 8}" y="${y + 4}" fill="#94A3B8" font-size="10" text-anchor="end" font-family="ui-monospace, monospace">${currencySymbol}${val}</text>
     `;
   }).join('');
 
@@ -150,24 +151,24 @@ export function renderCashflowChart(history, width = 560, height = 230) {
       <g class="bar-group">
         <!-- Inflow -->
         <rect x="${inX}" y="${inY}" width="${barW}" height="${inH}" rx="3" fill="#10B981">
-          <title>${item.month} Inflow: $${item.income}</title>
+          <title>${item.month} Inflow: ${currencySymbol}${item.income}</title>
         </rect>
         <!-- Outflow -->
-        <rect x="${exX}" y="${exY}" width="${barW}" height="${exH}" rx="3" fill="#EF4444">
-          <title>${item.month} Expenses: $${item.expenses}</title>
+        <rect x="${exX}" y="${exY}" width="${barW}" height="${exH}" rx="3" fill="#F43F5E">
+          <title>${item.month} Outflows: ${currencySymbol}${item.expenses}</title>
         </rect>
         <!-- Savings -->
         <rect x="${savX}" y="${savY}" width="${barW}" height="${savH}" rx="3" fill="#6366F1">
-          <title>${item.month} Savings: $${item.savings}</title>
+          <title>${item.month} Savings: ${currencySymbol}${item.savings}</title>
         </rect>
         <!-- X Label -->
-        <text x="${xGroupCenter}" y="${height - 10}" fill="#9CA3AF" font-size="11" text-anchor="middle">${item.month}</text>
+        <text x="${xGroupCenter}" y="${height - 10}" fill="#94A3B8" font-size="11" text-anchor="middle">${item.month}</text>
       </g>
     `;
   }).join('');
 
   return `
-    <svg class="chart-svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}" xmlns="http://www.w3.org/2000/svg">
+    <svg class="chart-svg" width="100%" height="${height}" viewBox="0 0 ${width} ${height}" xmlns="http://www.w3.org/2000/svg">
       <!-- Grid -->
       ${gridLines}
       
@@ -175,16 +176,16 @@ export function renderCashflowChart(history, width = 560, height = 230) {
       ${barGroups}
 
       <!-- Axis base line -->
-      <line x1="${padding.left}" y1="${padding.top + chartH}" x2="${width - padding.right}" y2="${padding.top + chartH}" stroke="#4B5563" />
+      <line x1="${padding.left}" y1="${padding.top + chartH}" x2="${width - padding.right}" y2="${padding.top + chartH}" stroke="#475569" />
 
       <!-- Top Legend -->
       <g transform="translate(${padding.left}, 12)">
         <rect x="0" y="0" width="10" height="10" rx="2" fill="#10B981" />
-        <text x="14" y="9" fill="#D1D5DB" font-size="10">Income</text>
-        <rect x="75" y="0" width="10" height="10" rx="2" fill="#EF4444" />
-        <text x="89" y="9" fill="#D1D5DB" font-size="10">Expenses</text>
-        <rect x="155" y="0" width="10" height="10" rx="2" fill="#6366F1" />
-        <text x="169" y="9" fill="#D1D5DB" font-size="10">Savings</text>
+        <text x="14" y="9" fill="#E2E8F0" font-size="11" font-weight="500">Inflows</text>
+        <rect x="80" y="0" width="10" height="10" rx="2" fill="#F43F5E" />
+        <text x="94" y="9" fill="#E2E8F0" font-size="11" font-weight="500">Living Outflows</text>
+        <rect x="195" y="0" width="10" height="10" rx="2" fill="#6366F1" />
+        <text x="209" y="9" fill="#E2E8F0" font-size="11" font-weight="500">Capital Retained</text>
       </g>
     </svg>
   `;
@@ -193,7 +194,7 @@ export function renderCashflowChart(history, width = 560, height = 230) {
 /**
  * Trajectory Curves for Snowball vs Avalanche over time
  */
-export function renderDebtPayoffChart(snowballHistory, avalancheHistory, width = 560, height = 230) {
+export function renderDebtPayoffChart(snowballHistory, avalancheHistory, width = 760, height = 240, currencySymbol = '$') {
   const padding = { top: 25, right: 30, bottom: 35, left: 55 };
   const chartW = width - padding.left - padding.right;
   const chartH = height - padding.top - padding.bottom;
@@ -215,29 +216,29 @@ export function renderDebtPayoffChart(snowballHistory, avalancheHistory, width =
   const gridLines = yTicks.map(val => {
     const y = padding.top + chartH - (val / maxDebt) * chartH;
     return `
-      <line x1="${padding.left}" y1="${y}" x2="${width - padding.right}" y2="${y}" stroke="#374151" stroke-dasharray="3 3" opacity="0.6" />
-      <text x="${padding.left - 8}" y="${y + 4}" fill="#9CA3AF" font-size="10" text-anchor="end" font-family="ui-monospace, monospace">$${val / 1000}k</text>
+      <line x1="${padding.left}" y1="${y}" x2="${width - padding.right}" y2="${y}" stroke="#334155" stroke-dasharray="3 3" opacity="0.6" />
+      <text x="${padding.left - 8}" y="${y + 4}" fill="#94A3B8" font-size="10" text-anchor="end" font-family="ui-monospace, monospace">${currencySymbol}${val / 1000}k</text>
     `;
   }).join('');
 
   // X-axis ticks (every 12 months)
-  const xTicks = [1, 12, 24, 36, 48].filter(m => m <= maxMonths);
+  const xTicks = [0, 12, 24, 36, 48].filter(m => m <= maxMonths);
   const xLabels = xTicks.map(m => {
     const x = padding.left + (m / maxMonths) * chartW;
     return `
-      <line x1="${x}" y1="${padding.top + chartH}" x2="${x}" y2="${padding.top + chartH + 4}" stroke="#4B5563" />
-      <text x="${x}" y="${height - 12}" fill="#9CA3AF" font-size="10" text-anchor="middle">Mo ${m}</text>
+      <line x1="${x}" y1="${padding.top + chartH}" x2="${x}" y2="${padding.top + chartH + 4}" stroke="#475569" />
+      <text x="${x}" y="${height - 12}" fill="#94A3B8" font-size="10" text-anchor="middle">Month ${m}</text>
     `;
   }).join('');
 
   return `
-    <svg class="chart-svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}" xmlns="http://www.w3.org/2000/svg">
+    <svg class="chart-svg" width="100%" height="${height}" viewBox="0 0 ${width} ${height}" xmlns="http://www.w3.org/2000/svg">
       <!-- Grid -->
       ${gridLines}
       ${xLabels}
       
       <!-- Axis lines -->
-      <line x1="${padding.left}" y1="${padding.top + chartH}" x2="${width - padding.right}" y2="${padding.top + chartH}" stroke="#4B5563" />
+      <line x1="${padding.left}" y1="${padding.top + chartH}" x2="${width - padding.right}" y2="${padding.top + chartH}" stroke="#475569" />
 
       <!-- Avalanche Curve (Cyan) -->
       <polyline points="${avalanchePts.join(' ')}" fill="none" stroke="#06B6D4" stroke-width="2.5" stroke-linecap="round" />
@@ -249,13 +250,48 @@ export function renderDebtPayoffChart(snowballHistory, avalancheHistory, width =
       <g transform="translate(${padding.left + 10}, 12)">
         <line x1="0" y1="5" x2="20" y2="5" stroke="#10B981" stroke-width="2.5" stroke-dasharray="4 2" />
         <circle cx="10" cy="5" r="3" fill="#10B981" />
-        <text x="26" y="9" fill="#D1D5DB" font-size="11">Snowball (${snowballHistory.length} mos)</text>
+        <text x="26" y="9" fill="#E2E8F0" font-size="11" font-weight="600">Debt Snowball (${snowballHistory.length - 1} Months)</text>
 
-        <line x1="160" y1="5" x2="180" y2="5" stroke="#06B6D4" stroke-width="2.5" />
-        <circle cx="170" cy="5" r="3" fill="#06B6D4" />
-        <text x="186" y="9" fill="#D1D5DB" font-size="11">Avalanche (${avalancheHistory.length} mos)</text>
+        <line x1="220" y1="5" x2="240" y2="5" stroke="#06B6D4" stroke-width="2.5" />
+        <circle cx="230" cy="5" r="3" fill="#06B6D4" />
+        <text x="246" y="9" fill="#E2E8F0" font-size="11" font-weight="600">Mathematical Avalanche (${avalancheHistory.length - 1} Months)</text>
       </g>
     </svg>
+  `;
+}
+
+/**
+ * Emergency Runway Gauge / Meter
+ */
+export function renderRunwayMeter(runway, width = 460, height = 110) {
+  const currentMonths = Math.min(12, Math.max(0, runway.leanMonths));
+  const pct = (currentMonths / 12) * 100;
+  
+  return `
+    <div class="runway-widget">
+      <div style="display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 8px;">
+        <div>
+          <span style="font-size: 26px; font-weight: 800; color: #10B981; font-family: var(--font-sans);">${runway.leanMonths}</span>
+          <span style="font-size: 13px; font-weight: 600; color: #94A3B8;"> Months of Essential Runway</span>
+        </div>
+        <div style="text-align: right;">
+          <span class="pill pill-savings">${runway.status}</span>
+        </div>
+      </div>
+      <div class="runway-track" style="position: relative; height: 14px; background: #1E293B; border-radius: 9999px; overflow: hidden; margin-bottom: 6px;">
+        <div style="position: absolute; left: 0; top: 0; bottom: 0; width: ${pct}%; background: linear-gradient(90deg, #6366F1 0%, #10B981 100%); border-radius: 9999px;"></div>
+        <!-- 3-Month Mark -->
+        <div style="position: absolute; left: 25%; top: 0; bottom: 0; width: 2px; background: rgba(255,255,255,0.4);" title="3-Month Baseline"></div>
+        <!-- 6-Month Mark -->
+        <div style="position: absolute; left: 50%; top: 0; bottom: 0; width: 2px; background: rgba(255,255,255,0.4);" title="6-Month Sovereign Gold Standard"></div>
+      </div>
+      <div style="display: flex; justify-content: space-between; font-size: 11px; color: #64748B; font-family: ui-monospace, monospace;">
+        <span>0m</span>
+        <span style="color: #F59E0B;">3m Target</span>
+        <span style="color: #10B981;">6m Gold Standard</span>
+        <span>12m FIRE</span>
+      </div>
+    </div>
   `;
 }
 
